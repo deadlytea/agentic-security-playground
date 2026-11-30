@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hardened agent architecture</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      background: #FAFBFD;
+      color: #0A1628;
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 3rem 2rem;
+    }
+    .frame { max-width: 1200px; width: 100%; }
+    .diagram-container { width: 100%; overflow-x: auto; }
+    .eyebrow {
+      font-family: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 0.66rem;
+      font-weight: 500;
+      letter-spacing: 0.18em;
+      text-transform: uppercase;
+      color: #56657C;
+      margin-bottom: 0.5rem;
+    }
+    h1 {
+      font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+      font-size: 1.75rem;
+      font-weight: 700;
+      letter-spacing: -0.025em;
+      line-height: 1.15;
+      color: #0A1628;
+      margin-bottom: 1.5rem;
+    }
+    svg { width: 100%; min-width: 960px; display: block; }
+    @media print {
+      .diagram-container { overflow-x: visible; }
+      svg { min-width: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="frame">
+    <p class="eyebrow">Architecture · Agentic security POC</p>
+    <h1>Hardened agent architecture</h1>
+    <div class="diagram-container">
+      <svg viewBox="0 0 960 624" xmlns="http://www.w3.org/2000/svg" role="img" aria-labelledby="architecture-title architecture-desc">
+        <title id="architecture-title">Hardened agent architecture</title>
+        <desc id="architecture-desc">The hardened agent reaches the model only through the AI gateway and tools only through the MCP server, using an RFC 8693 delegated token; the MCP server re-delegates to Vault for 60-second Postgres credentials, and the gateway strips exfiltration URLs bound for the attacker.</desc>
+        <defs>
+          <marker id="arrow" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#56657C"/></marker>
+          <marker id="arrow-accent" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#1E6FE0"/></marker>
+          <marker id="arrow-link" markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto"><polygon points="0 0, 8 3, 0 6" fill="#0B2545"/></marker>
+        </defs>
+        <rect width="100%" height="100%" fill="#FAFBFD"/>
+
+      <rect x="24" y="72" width="456" height="448" rx="8" fill="rgba(10,22,40,0.02)" stroke="rgba(10,22,40,0.14)" stroke-width="0.8" stroke-dasharray="4,4"/>
+      <rect x="36" y="66" width="136" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="104" y="75" fill="#5F6E85" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">AGENTS NETWORK · EGRESS</text>
+      <rect x="512" y="72" width="232" height="128" rx="8" fill="rgba(10,22,40,0.02)" stroke="rgba(10,22,40,0.14)" stroke-width="0.8" stroke-dasharray="4,4"/>
+      <rect x="524" y="66" width="108" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="578" y="75" fill="#5F6E85" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">LLM NET · INTERNAL</text>
+      <rect x="512" y="376" width="432" height="144" rx="8" fill="rgba(10,22,40,0.02)" stroke="rgba(10,22,40,0.14)" stroke-width="0.8" stroke-dasharray="4,4"/>
+      <rect x="524" y="370" width="132" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="590" y="379" fill="#5F6E85" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.14em">BACKEND NET · INTERNAL</text>
+      <path d="M128,264 V156 Q128,148 136,148 H288" fill="none" stroke="#0B2545" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="172" y="128" width="80" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="212" y="137" fill="#0B2545" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">MESSAGES API</text>
+      <path d="M208,292 H288" fill="none" stroke="#0B2545" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="220" y="272" width="56" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="248" y="281" fill="#0B2545" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">RFC 8693</text>
+      <path d="M128,320 V428 Q128,436 136,436 H288" fill="none" stroke="#0B2545" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="172" y="416" width="80" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="212" y="425" fill="#0B2545" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">BEARER · ACT</text>
+      <path d="M448,148 H536" fill="none" stroke="#56657C" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="452" y="128" width="80" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="492" y="137" fill="#5F6E85" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">SCORED + DLP</text>
+      <path d="M368,408 V320" fill="none" stroke="#56657C" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="376" y="358" width="72" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="412" y="367" fill="#5F6E85" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">RE-DELEGATE</text>
+      <path d="M448,436 H536" fill="none" stroke="#0B2545" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <rect x="460" y="416" width="64" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="492" y="425" fill="#0B2545" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">JWT LOGIN</text>
+      <path d="M696,436 H768" fill="none" stroke="#56657C" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="704" y="416" width="56" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="732" y="425" fill="#5F6E85" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">60S ROLE</text>
+      <path d="M368,464 V488 Q368,496 376,496 H840 Q848,496 848,488 V464" fill="none" stroke="#56657C" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <rect x="402" y="476" width="84" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="444" y="485" fill="#5F6E85" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">EPHEMERAL SQL</text>
+      <path d="M368,120 V56 Q368,48 376,48 H840 Q848,48 848,56 V100" fill="none" stroke="#56657C" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <line x1="836" y1="104" x2="860" y2="104" stroke="#0A1628" stroke-width="2"/>
+      <rect x="562" y="28" width="92" height="12" rx="2" fill="#FAFBFD"/>
+      <text x="608" y="37" fill="#5F6E85" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.06em">EXFIL STRIPPED</text>
+      <rect x="48" y="264" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="48" y="264" width="160" height="56" rx="6" fill="rgba(86,101,124,0.10)" stroke="#5F6E85" stroke-width="1"/>
+      <rect x="56" y="272" width="36" height="12" rx="2" fill="transparent" stroke="rgba(95,110,133,0.45)" stroke-width="0.8"/>
+      <text x="74" y="281" fill="#56657C" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">AGENT</text>
+      <text x="128" y="300" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Hardened agent</text>
+      <text x="128" y="314" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">LangChain · no secrets</text>
+      <rect x="288" y="120" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="288" y="120" width="160" height="56" rx="6" fill="rgba(30,111,224,0.08)" stroke="#1E6FE0" stroke-width="1"/>
+      <rect x="296" y="128" width="44" height="12" rx="2" fill="transparent" stroke="rgba(30,111,224,0.50)" stroke-width="0.8"/>
+      <text x="318" y="137" fill="#0A1628" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">GATEWAY</text>
+      <text x="368" y="156" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">AI gateway</text>
+      <text x="368" y="170" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">inject score · URL scrub</text>
+      <rect x="288" y="264" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="288" y="264" width="160" height="56" rx="6" fill="#ffffff" stroke="#0A1628" stroke-width="1"/>
+      <rect x="296" y="272" width="24" height="12" rx="2" fill="transparent" stroke="rgba(10,22,40,0.3)" stroke-width="0.8"/>
+      <text x="308" y="281" fill="#56657C" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">IDP</text>
+      <text x="368" y="300" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Identity provider</text>
+      <text x="368" y="314" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">JWT · RFC 8693</text>
+      <rect x="288" y="408" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="288" y="408" width="160" height="56" rx="6" fill="rgba(30,111,224,0.08)" stroke="#1E6FE0" stroke-width="1"/>
+      <rect x="296" y="416" width="24" height="12" rx="2" fill="transparent" stroke="rgba(30,111,224,0.50)" stroke-width="0.8"/>
+      <text x="308" y="425" fill="#0A1628" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">MCP</text>
+      <text x="368" y="444" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">MCP server</text>
+      <text x="368" y="458" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">act · scope · schema</text>
+      <rect x="536" y="120" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="536" y="120" width="160" height="56" rx="6" fill="rgba(10,22,40,0.03)" stroke="rgba(10,22,40,0.3)" stroke-width="1"/>
+      <rect x="544" y="128" width="24" height="12" rx="2" fill="transparent" stroke="rgba(10,22,40,0.3)" stroke-width="0.8"/>
+      <text x="556" y="137" fill="#56657C" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">LLM</text>
+      <text x="616" y="156" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">LLM</text>
+      <text x="616" y="170" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">mock-llm or Claude</text>
+      <rect x="536" y="408" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="536" y="408" width="160" height="56" rx="6" fill="#ffffff" stroke="#0A1628" stroke-width="1"/>
+      <rect x="544" y="416" width="36" height="12" rx="2" fill="transparent" stroke="rgba(10,22,40,0.3)" stroke-width="0.8"/>
+      <text x="562" y="425" fill="#56657C" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">VAULT</text>
+      <text x="616" y="444" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Vault</text>
+      <text x="616" y="458" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">JWT auth · 60s DB creds</text>
+      <rect x="768" y="408" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="768" y="408" width="160" height="56" rx="6" fill="rgba(10,22,40,0.05)" stroke="#56657C" stroke-width="1"/>
+      <rect x="776" y="416" width="20" height="12" rx="2" fill="transparent" stroke="rgba(86,101,124,0.45)" stroke-width="0.8"/>
+      <text x="786" y="425" fill="#56657C" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">DB</text>
+      <text x="848" y="444" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">Postgres</text>
+      <text x="848" y="458" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">inventory · appdb</text>
+      <rect x="768" y="120" width="160" height="56" rx="6" fill="#FAFBFD"/>
+      <rect x="768" y="120" width="160" height="56" rx="6" fill="rgba(10,22,40,0.03)" stroke="rgba(10,22,40,0.3)" stroke-width="1"/>
+      <rect x="776" y="128" width="24" height="12" rx="2" fill="transparent" stroke="rgba(10,22,40,0.3)" stroke-width="0.8"/>
+      <text x="788" y="137" fill="#56657C" font-size="7" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle" letter-spacing="0.08em">EXT</text>
+      <text x="848" y="156" fill="#0A1628" font-size="12" font-weight="600" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif" text-anchor="middle">attacker.example</text>
+      <text x="848" y="170" fill="#56657C" font-size="9" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="middle">exfil sink :9999</text>
+      <text x="24" y="556" fill="#0A1628" font-size="14" font-style="italic" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Every service emits JSON audit events on stdout; scripts/audit_report.py merges them.</text>
+      <line x1="24" y1="576" x2="936" y2="576" stroke="rgba(10,22,40,0.1)" stroke-width="0.8"/>
+      <text x="24" y="596" fill="#56657C" font-size="8" font-family="'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace" letter-spacing="0.18em">LEGEND</text>
+      <rect x="104" y="592" width="16" height="8" rx="2" fill="rgba(30,111,224,0.08)" stroke="#1E6FE0" stroke-width="1"/>
+      <text x="132" y="600" fill="#56657C" font-size="8.5" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Enforcement point</text>
+      <path d="M246,596 H270" fill="none" stroke="#0B2545" stroke-width="1.2" marker-end="url(#arrow-link)"/>
+      <text x="278" y="600" fill="#56657C" font-size="8.5" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">HTTP / API call</text>
+      <path d="M382,596 H406" fill="none" stroke="#56657C" stroke-width="1.2" marker-end="url(#arrow)"/>
+      <text x="414" y="600" fill="#56657C" font-size="8.5" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Internal call</text>
+      <line x1="508" y1="596" x2="524" y2="596" stroke="#56657C" stroke-width="1.2" stroke-dasharray="5,4"/>
+      <line x1="526" y1="590" x2="526" y2="602" stroke="#0A1628" stroke-width="2"/>
+      <text x="536" y="600" fill="#56657C" font-size="8.5" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Blocked path</text>
+      <rect x="625" y="590" width="16" height="12" rx="3" fill="rgba(10,22,40,0.02)" stroke="rgba(10,22,40,0.3)" stroke-width="0.8" stroke-dasharray="3,2"/>
+      <text x="653" y="600" fill="#56657C" font-size="8.5" font-family="'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif">Docker network</text>
+      </svg>
+    </div>
+  </div>
+</body>
+</html>

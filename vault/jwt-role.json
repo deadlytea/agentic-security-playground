@@ -1,0 +1,16 @@
+{
+  "role_type": "jwt",
+  "bound_audiences": ["vault"],
+  "user_claim": "sub",
+  "bound_claims_type": "string",
+  "bound_claims": {
+    "/act/sub": "svc:mcp-server",
+    "/act/act/sub": "agent:research-assistant",
+    "/token_use": "delegated"
+  },
+  "token_policies": ["inventory-read"],
+  "token_ttl": "60s",
+  "token_max_ttl": "60s",
+  "token_explicit_max_ttl": "60s",
+  "token_no_default_policy": true
+}

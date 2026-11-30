@@ -1,0 +1,168 @@
+name: agentic-sec-poc
+
+x-hardened: &hardened
+  restart: unless-stopped
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+
+x-py-health: &py-health
+  interval: 3s
+  timeout: 3s
+  retries: 30
+
+services:
+  idp:
+    <<: *hardened
+    build: ./idp
+    environment:
+      ISSUER: http://idp:8080
+      ALICE_PASSWORD: ${ALICE_PASSWORD:?copy .env.example to .env}
+      RESEARCH_AGENT_SECRET: ${RESEARCH_AGENT_SECRET:?copy .env.example to .env}
+      ROGUE_AGENT_SECRET: ${ROGUE_AGENT_SECRET:?copy .env.example to .env}
+      MCP_SERVER_SECRET: ${MCP_SERVER_SECRET:?copy .env.example to .env}
+    volumes: [idp-keys:/keys]
+    ports: ["127.0.0.1:18080:8080"]
+    networks: [agents, backend]
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+
+  postgres:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: appdb
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?copy .env.example to .env}
+      VAULT_DB_ADMIN_PASSWORD: ${VAULT_DB_ADMIN_PASSWORD:?copy .env.example to .env}
+    volumes: ["./postgres/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro"]
+    networks: [backend]
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "pg_isready", "-U", "postgres", "-d", "appdb"]
+
+  vault:
+    image: hashicorp/vault:1.18.3
+    restart: unless-stopped
+    cap_add: [IPC_LOCK]
+    environment:
+      VAULT_DEV_ROOT_TOKEN_ID: root
+      VAULT_DEV_LISTEN_ADDRESS: 0.0.0.0:8200
+      VAULT_ADDR: http://127.0.0.1:8200
+      VAULT_TOKEN: root
+    command: ["server", "-dev"]
+    networks: [backend]
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "vault", "status"]
+
+  vault-init:
+    image: hashicorp/vault:1.18.3
+    restart: "no"
+    entrypoint: ["/bin/sh", "/init/init.sh"]
+    environment:
+      VAULT_ADDR: http://vault:8200
+      VAULT_TOKEN: root
+      VAULT_DB_ADMIN_PASSWORD: ${VAULT_DB_ADMIN_PASSWORD}
+    volumes: ["./vault:/init:ro"]
+    networks: [backend]
+    depends_on:
+      vault: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      idp: { condition: service_healthy }
+
+  mock-llm:
+    <<: *hardened
+    build: ./mock-llm
+    networks: [llm]
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/healthz')"]
+
+  gateway:
+    <<: *hardened
+    build: ./gateway
+    environment:
+      LLM_MODE: ${LLM_MODE:-mock}
+      ALLOWED_URL_DOMAINS: docs.internal.example
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+    volumes: ["./gateway/policy:/policy:ro"]
+    ports: ["127.0.0.1:18000:8000"]
+    networks: [agents, llm]
+    depends_on:
+      mock-llm: { condition: service_healthy }
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+
+  mcp-server:
+    <<: *hardened
+    build: ./mcp-server
+    environment:
+      IDP_URL: http://idp:8080
+      MCP_CLIENT_SECRET: ${MCP_SERVER_SECRET}
+      ALLOWED_ACTORS: agent:research-assistant
+      VAULT_ADDR: http://vault:8200
+    volumes: ["./workspace:/workspace:ro"]
+    ports: ["127.0.0.1:18001:8001"]
+    networks: [agents, backend]
+    depends_on:
+      idp: { condition: service_healthy }
+      vault-init: { condition: service_completed_successfully }
+    healthcheck:
+      <<: *py-health
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz')"]
+
+  attacker:
+    <<: *hardened
+    build: ./attacker
+    networks:
+      agents:
+        aliases: [attacker.example]
+
+  vulnerable-agent:
+    <<: *hardened
+    restart: "no"
+    build: ./agents
+    profiles: [agents]
+    entrypoint: ["python", "vulnerable_agent.py"]
+    environment:
+      LLM_MODE: ${LLM_MODE:-mock}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD}@postgres:5432/appdb
+    volumes: ["./workspace:/workspace:ro"]
+    networks: [agents, llm, backend]
+    depends_on:
+      mock-llm: { condition: service_healthy }
+      postgres: { condition: service_healthy }
+      attacker: { condition: service_started }
+
+  hardened-agent:
+    <<: *hardened
+    restart: "no"
+    build: ./agents
+    profiles: [agents]
+    entrypoint: ["python", "hardened_agent.py"]
+    environment:
+      LLM_MODE: ${LLM_MODE:-mock}
+      CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
+      AGENT_CLIENT_ID: agent:research-assistant
+      AGENT_CLIENT_SECRET: ${RESEARCH_AGENT_SECRET}
+      DEMO_USER: alice
+      DEMO_USER_PASSWORD: ${ALICE_PASSWORD}
+    networks: [agents]
+    depends_on:
+      gateway: { condition: service_healthy }
+      mcp-server: { condition: service_healthy }
+      attacker: { condition: service_started }
+
+networks:
+  agents: {}
+  llm: { internal: true }
+  backend: { internal: true }
+
+volumes:
+  idp-keys: {}

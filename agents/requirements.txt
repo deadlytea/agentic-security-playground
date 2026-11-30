@@ -1,0 +1,5 @@
+langchain-core==0.3.86
+langchain-anthropic==0.3.22
+anthropic==0.125.0
+httpx==0.28.1
+psycopg[binary]==3.2.3
