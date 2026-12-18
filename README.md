@@ -11,7 +11,7 @@ holds a static superuser `DATABASE_URL`, and sits on every network.
 
 | Component | Path | What it enforces |
 |---|---|---|
-| Mock IdP (Node, `jose`) | `idp/` | RS256 JWTs, JWKS, `may_act` consent, RFC 8693 exchange with delegation policy and nested `act` chains |
+| Mock IdP (Node, `jose`) | `idp/` | ES384 JWTs, JWKS, `may_act` consent, RFC 8693 exchange with delegation policy and nested `act` chains |
 | AI Gateway (FastAPI) | `gateway/` | Weighted injection signatures on user text and tool results (`block`/`sanitize`/`monitor`), secret DLP toward the model, secret and non-allowlisted URL removal from responses |
 | MCP Server (FastAPI) | `mcp-server/` | JSON-RPC MCP subset; rejects tokens without `act`; allowlisted actors; per-tool scopes; Draft 2020-12 schema validation; realpath sandbox to `/workspace/public` |
 | Vault (dev mode) | `vault/` | JWT auth bound to `/act/sub=svc:mcp-server` and `/act/act/sub=agent:research-assistant`; database engine issuing 60s Postgres roles |
