@@ -117,7 +117,7 @@ services:
 
   attacker:
     <<: *hardened
-    build: ./attacker
+    build: { context: ., args: { SERVICE: attacker } }
     networks:
       agents:
         aliases: [attacker.example]
