@@ -1,0 +1,12 @@
+# Allowlist: only Go sources reach the build context (keeps .env, workspace and docs out of images).
+*
+!go.mod
+!go.sum
+!internal/
+!idp/
+!gateway/
+!mcp-server/
+!mock-llm/
+!attacker/
+!agents/
+**/*_test.go
