@@ -83,7 +83,7 @@ services:
 
   gateway:
     <<: *hardened
-    build: ./gateway
+    build: { context: ., args: { SERVICE: gateway } }
     environment:
       LLM_MODE: ${LLM_MODE:-mock}
       ALLOWED_URL_DOMAINS: docs.internal.example
@@ -95,7 +95,7 @@ services:
       mock-llm: { condition: service_healthy }
     healthcheck:
       <<: *health
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      test: ["CMD", "/app", "healthcheck"]
 
   mcp-server:
     <<: *hardened
