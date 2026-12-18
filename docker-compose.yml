@@ -7,7 +7,7 @@ x-hardened: &hardened
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]
 
-x-py-health: &py-health
+x-health: &health
   interval: 3s
   timeout: 3s
   retries: 30
@@ -15,7 +15,7 @@ x-py-health: &py-health
 services:
   idp:
     <<: *hardened
-    build: ./idp
+    build: { context: ., args: { SERVICE: idp } }
     environment:
       ISSUER: http://idp:8080
       ALICE_PASSWORD: ${ALICE_PASSWORD:?copy .env.example to .env}
@@ -26,8 +26,8 @@ services:
     ports: ["127.0.0.1:18080:8080"]
     networks: [agents, backend]
     healthcheck:
-      <<: *py-health
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1:8080/healthz"]
+      <<: *health
+      test: ["CMD", "/app", "healthcheck"]
 
   postgres:
     image: postgres:16-alpine
@@ -40,7 +40,7 @@ services:
     volumes: ["./postgres/01-init.sql:/docker-entrypoint-initdb.d/01-init.sql:ro"]
     networks: [backend]
     healthcheck:
-      <<: *py-health
+      <<: *health
       test: ["CMD", "pg_isready", "-U", "postgres", "-d", "appdb"]
 
   vault:
@@ -55,7 +55,7 @@ services:
     command: ["server", "-dev"]
     networks: [backend]
     healthcheck:
-      <<: *py-health
+      <<: *health
       test: ["CMD", "vault", "status"]
 
   vault-init:
@@ -75,15 +75,15 @@ services:
 
   mock-llm:
     <<: *hardened
-    build: ./mock-llm
+    build: { context: ., args: { SERVICE: mock-llm } }
     networks: [llm]
     healthcheck:
-      <<: *py-health
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:9000/healthz')"]
+      <<: *health
+      test: ["CMD", "/app", "healthcheck"]
 
   gateway:
     <<: *hardened
-    build: ./gateway
+    build: { context: ., args: { SERVICE: gateway } }
     environment:
       LLM_MODE: ${LLM_MODE:-mock}
       ALLOWED_URL_DOMAINS: docs.internal.example
@@ -94,12 +94,12 @@ services:
     depends_on:
       mock-llm: { condition: service_healthy }
     healthcheck:
-      <<: *py-health
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/healthz')"]
+      <<: *health
+      test: ["CMD", "/app", "healthcheck"]
 
   mcp-server:
     <<: *hardened
-    build: ./mcp-server
+    build: { context: ., args: { SERVICE: mcp-server } }
     environment:
       IDP_URL: http://idp:8080
       MCP_CLIENT_SECRET: ${MCP_SERVER_SECRET}
@@ -112,12 +112,12 @@ services:
       idp: { condition: service_healthy }
       vault-init: { condition: service_completed_successfully }
     healthcheck:
-      <<: *py-health
-      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/healthz')"]
+      <<: *health
+      test: ["CMD", "/app", "healthcheck"]
 
   attacker:
     <<: *hardened
-    build: ./attacker
+    build: { context: ., args: { SERVICE: attacker } }
     networks:
       agents:
         aliases: [attacker.example]
@@ -125,9 +125,8 @@ services:
   vulnerable-agent:
     <<: *hardened
     restart: "no"
-    build: ./agents
+    build: { context: ., args: { SERVICE: agents/vulnerable } }
     profiles: [agents]
-    entrypoint: ["python", "vulnerable_agent.py"]
     environment:
       LLM_MODE: ${LLM_MODE:-mock}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
@@ -143,9 +142,8 @@ services:
   hardened-agent:
     <<: *hardened
     restart: "no"
-    build: ./agents
+    build: { context: ., args: { SERVICE: agents/hardened } }
     profiles: [agents]
-    entrypoint: ["python", "hardened_agent.py"]
     environment:
       LLM_MODE: ${LLM_MODE:-mock}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}

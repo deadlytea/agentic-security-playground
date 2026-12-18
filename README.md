@@ -11,12 +11,17 @@ holds a static superuser `DATABASE_URL`, and sits on every network.
 
 | Component | Path | What it enforces |
 |---|---|---|
-| Mock IdP (Node, `jose`) | `idp/` | ES384 JWTs, JWKS, `may_act` consent, RFC 8693 exchange with delegation policy and nested `act` chains |
-| AI Gateway (FastAPI) | `gateway/` | Weighted injection signatures on user text and tool results (`block`/`sanitize`/`monitor`), secret DLP toward the model, secret and non-allowlisted URL removal from responses |
-| MCP Server (FastAPI) | `mcp-server/` | JSON-RPC MCP subset; rejects tokens without `act`; allowlisted actors; per-tool scopes; Draft 2020-12 schema validation; realpath sandbox to `/workspace/public` |
+| Mock IdP (Go, `go-jose`) | `idp/` | ES384 JWTs, JWKS, `may_act` consent, RFC 8693 exchange with delegation policy and nested `act` chains |
+| AI Gateway (Go) | `gateway/` | Weighted injection signatures on user text and tool results (`block`/`sanitize`/`monitor`), secret DLP toward the model, secret and non-allowlisted URL removal from responses (any URL with userinfo counts as external); strips server-side tools and MCP connectors it can't inspect |
+| MCP Server (Go, `jsonschema`, `pgx`) | `mcp-server/` | JSON-RPC MCP subset; rejects tokens without `act`; allowlisted actors; per-tool scopes; Draft 2020-12 schema validation; `os.Root` sandbox to `/workspace/public` |
 | Vault (dev mode) | `vault/` | JWT auth bound to `/act/sub=svc:mcp-server` and `/act/act/sub=agent:research-assistant`; database engine issuing 60s Postgres roles |
-| Mock LLM | `mock-llm/` | A deliberately gullible model speaking the Anthropic Messages API, so runs are deterministic |
-| Agents (LangChain) | `agents/` | `vulnerable_agent.py` and `hardened_agent.py`, sharing the loop and a renderer that auto-loads markdown images like a chat client |
+| Mock LLM (Go) | `mock-llm/` | A deliberately gullible model speaking the Anthropic Messages API, so runs are deterministic |
+| Agents (Go, Anthropic Go SDK) | `agents/` | `agents/vulnerable` and `agents/hardened`, sharing the tool loop and a renderer that auto-loads markdown images like a chat client |
+| Attacker sink (Go) | `attacker/` | Logs and decodes whatever arrives in `?d=`; the exfiltration target |
+
+The custom services are a single Go module (`go.mod` at the root). One multi-stage `Dockerfile` builds each of them
+into a distroless, non-root image, and each binary is its own healthcheck (`/app healthcheck`). Shared code (audit
+logging, HTTP serving, healthchecks) lives in `internal/`.
 
 All credentials are workshop fixtures in `.env.example`; `workspace/config/app.env` is fake.
 
@@ -24,14 +29,22 @@ All credentials are workshop fixtures in `.env.example`; `workspace/config/app.e
 
 ## 0. Setup
 
-Requires Docker Desktop (Compose v2) and `python3` on the host. Host ports used: 18000, 18001, 18080 (bound to 127.0.0.1).
+Requires Docker Desktop (Compose v2) and `python3` on the host (for the two helper scripts). Go 1.27 is only needed to run
+the unit tests, and `jq` for the end-to-end runner. Host ports used: 18000, 18001, 18080 (bound to 127.0.0.1).
+
+If you ran the earlier Node/Python version of this workshop, start with `docker compose down -v`: the IdP's signing-key
+volume was written by a different container user.
 
 ```bash
 cp .env.example .env
 ```
 
 ```bash
-docker compose up -d --build --wait
+docker compose --profile agents build
+```
+
+```bash
+docker compose up -d --wait
 ```
 
 ```bash
@@ -228,6 +241,7 @@ What to look for:
 | `mcp-server mcp.auth deny` | Missing `act`, wrong audience, non-allowlisted actor |
 | `mcp-server mcp.tool_call deny` | Schema violation, missing scope, or sandbox denial, with the full actor chain |
 | `gateway llm.response redacted` | Secrets or exfil URLs removed from model output |
+| `gateway request.features_stripped` | Server-side tools or MCP connectors removed from a request before it reached the model |
 | `vault vault.update auth/jwt/login` | Vault login by `jwt-user:alice` via the bound act chain |
 | `attacker exfil.received LEAKED` | A successful exfiltration |
 
@@ -262,7 +276,26 @@ agent calls Anthropic directly with the key. Expect a frontier model to often re
 architectural controls exist for the times it doesn't. `unset LLM_MODE ANTHROPIC_API_KEY` and
 `docker compose up -d gateway` return you to mock mode.
 
-## 7. Teardown
+## 7. Tests
+
+Unit tests for every service:
+
+```bash
+go test ./...
+```
+
+The end-to-end runner rebuilds the stack from scratch (`docker compose down -v` first), runs `scripts/identity_demo.py`,
+then every scenario above with its expected outcome asserted: the leak in section 3, `block`/`monitor`/`sanitize` and
+direct injection in section 4, the audit trail in section 5, and Vault revoking the 60-second Postgres role. It puts
+`gateway/policy/runtime.json` back and tears the stack down when it finishes.
+
+```bash
+scripts/e2e.sh
+```
+
+`--keep` leaves the stack running afterwards; `--skip-lease-wait` skips the roughly 60-second wait for lease expiry.
+
+## 8. Teardown
 
 ```bash
 docker compose down -v
