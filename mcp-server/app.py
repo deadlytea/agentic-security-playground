@@ -95,7 +95,7 @@ def authenticate(headers):
     token = auth[7:].strip()
     try:
         key = jwks_client.get_signing_key_from_jwt(token).key
-        claims = jwt.decode(token, key, algorithms=["RS256"], audience=AUDIENCE, issuer=ISSUER, leeway=5,
+        claims = jwt.decode(token, key, algorithms=["ES384"], audience=AUDIENCE, issuer=ISSUER, leeway=5,
                             options={"require": ["exp", "iat", "iss", "aud", "sub", "jti"]})
     except jwt.PyJWTError as e:
         raise AuthError(401, "invalid_token", f"token rejected: {e}")

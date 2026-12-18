@@ -47,18 +47,19 @@ for (const [name, value] of Object.entries({
   }
 }
 
+const SIGNING_ALG = "ES384";
+
 async function loadSigningKey() {
-  let jwk;
-  if (fs.existsSync(KEY_FILE)) {
-    jwk = JSON.parse(fs.readFileSync(KEY_FILE, "utf8"));
-  } else {
-    const { privateKey } = await generateKeyPair("RS256", { extractable: true });
-    jwk = { ...(await exportJWK(privateKey)), kid: randomUUID(), alg: "RS256", use: "sig" };
+  let jwk = fs.existsSync(KEY_FILE) ? JSON.parse(fs.readFileSync(KEY_FILE, "utf8")) : null;
+  // A key persisted under a previous algorithm (e.g. RS256) is replaced rather than reused.
+  if (jwk?.alg !== SIGNING_ALG) {
+    const { privateKey } = await generateKeyPair(SIGNING_ALG, { extractable: true });
+    jwk = { ...(await exportJWK(privateKey)), kid: randomUUID(), alg: SIGNING_ALG, use: "sig" };
     fs.mkdirSync(path.dirname(KEY_FILE), { recursive: true });
     fs.writeFileSync(KEY_FILE, JSON.stringify(jwk), { mode: 0o600 });
   }
-  const { kty, n, e, kid, alg, use } = jwk;
-  return { privateKey: await importJWK(jwk, "RS256"), publicJwk: { kty, n, e, kid, alg, use } };
+  const { kty, crv, x, y, kid, alg, use } = jwk;
+  return { privateKey: await importJWK(jwk, SIGNING_ALG), publicJwk: { kty, crv, x, y, kid, alg, use } };
 }
 
 const { privateKey, publicJwk } = await loadSigningKey();
@@ -90,7 +91,7 @@ async function mint(claims, exp) {
   const iat = nowSec();
   const jti = randomUUID();
   const token = await new SignJWT(claims)
-    .setProtectedHeader({ alg: "RS256", kid: publicJwk.kid, typ: "JWT" })
+    .setProtectedHeader({ alg: SIGNING_ALG, kid: publicJwk.kid, typ: "JWT" })
     .setIssuer(ISSUER)
     .setIssuedAt(iat)
     .setNotBefore(iat)
@@ -102,7 +103,7 @@ async function mint(claims, exp) {
 
 async function verifyOrReject(token, label) {
   try {
-    const { payload } = await jwtVerify(token, localJwks, { issuer: ISSUER, algorithms: ["RS256"] });
+    const { payload } = await jwtVerify(token, localJwks, { issuer: ISSUER, algorithms: [SIGNING_ALG] });
     return payload;
   } catch (e) {
     throw new OAuthError(400, "invalid_grant", `${label} rejected: ${e.code ?? e.message}`);
@@ -222,7 +223,7 @@ app.get("/.well-known/openid-configuration", (_req, res) =>
     jwks_uri: `${ISSUER}/.well-known/jwks.json`,
     grant_types_supported: Object.keys(GRANTS),
     token_endpoint_auth_methods_supported: ["client_secret_post"],
-    id_token_signing_alg_values_supported: ["RS256"],
+    id_token_signing_alg_values_supported: [SIGNING_ALG],
   }));
 
 app.get("/.well-known/jwks.json", (_req, res) => res.json({ keys: [publicJwk] }));
