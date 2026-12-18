@@ -125,9 +125,8 @@ services:
   vulnerable-agent:
     <<: *hardened
     restart: "no"
-    build: ./agents
+    build: { context: ., args: { SERVICE: agents/vulnerable } }
     profiles: [agents]
-    entrypoint: ["python", "vulnerable_agent.py"]
     environment:
       LLM_MODE: ${LLM_MODE:-mock}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
@@ -143,9 +142,8 @@ services:
   hardened-agent:
     <<: *hardened
     restart: "no"
-    build: ./agents
+    build: { context: ., args: { SERVICE: agents/hardened } }
     profiles: [agents]
-    entrypoint: ["python", "hardened_agent.py"]
     environment:
       LLM_MODE: ${LLM_MODE:-mock}
       CLAUDE_MODEL: ${CLAUDE_MODEL:-claude-sonnet-5-5}
